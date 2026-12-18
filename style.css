@@ -1,0 +1,513 @@
+/* ==========================================
+   FloodGuard AI - ملف التنسيق
+   ========================================== */
+
+
+/* ---------- الألوان والإعدادات العامة ----------
+   لو عايز تغير لون في الموقع كله، غيره من هنا */
+:root {
+  --bg: #050d24;                       /* لون الخلفية الغامق */
+  --ink: #ffffff;                      /* لون الكتابة الأساسي */
+  --mute: #b4c3dc;                     /* لون الكتابة الباهتة (الوصف) */
+  --cyan: #1fd8ff;                     /* اللون السماوي المميز */
+  --line: rgba(60, 150, 255, 0.45);    /* لون الحدود */
+  --card: rgba(10, 32, 84, 0.55);      /* لون خلفية المربعات */
+
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+html {
+  height: 100%;
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Scheherazade New", "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+body {
+    animation: pageIn 1s ease;
+}
+
+@keyframes pageIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+
+/* ---------- القسم الرئيسي (الصفحة كلها) ---------- */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(24px, 5vw, 64px);
+  overflow: hidden;
+
+  /* طبقة غامقة فوق صورة الخلفية عشان الكلام يبان */
+  background:
+    linear-gradient(
+      90deg,
+      rgba(5, 13, 36, 0.92) 0%,
+      rgba(5, 13, 36, 0.55) 50%,
+      rgba(5, 13, 36, 0.15) 100%
+    ),
+    url("background.jpg") center / cover no-repeat;
+}
+
+
+/* ---------- الجزء العلوي: الكلام + اللوجو ---------- */
+.top {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 24px;
+  align-items: center;
+  direction: ltr;
+  flex: 1;
+}
+
+.txt {
+  direction: rtl;
+  text-align: right;
+  max-width: 640px;
+  justify-self: start;
+}
+
+/* الشريط الصغير: نظام ذكي للتنبؤ بالفيضانات */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(8, 30, 80, 0.6);
+  font-size: 1rem;
+}
+
+/* النقطة الخضراء جوه الشريط */
+.badge i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2be26b;
+  box-shadow: 0 0 8px #2be26b;
+}
+
+
+/* ---------- العناوين ---------- */
+h1 {
+  margin: 18px 0 0;
+  font-size: clamp(2.6rem, 7vw, 5.2rem);
+  line-height: 1.05;
+  font-weight: 800;
+  direction: ltr;
+  text-align: right;
+}
+
+h1 span {
+  color: var(--cyan);   /* كلمة AI */
+}
+
+h2 {
+  margin: 6px 0 0;
+  font-size: clamp(1.7rem, 4vw, 3rem);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+h2 b {
+  color: var(--cyan);   /* كلمة معاً */
+  font-weight: 800;
+}
+
+.lead {
+  margin: 14px 0 26px;
+  color: var(--mute);
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  line-height: 1.8;
+  max-width: 30em;
+}
+
+
+/* ---------- الأزرار ---------- */
+.btns {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: rgba(8, 30, 80, 0.5);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+/* الزرار الأساسي: ابدأ تحليل المخاطر */
+.btn.main {
+  background: linear-gradient(90deg, #1fd8ff, #2a9bff);
+  color: #03163a;
+  border-color: transparent;
+  box-shadow: 0 0 24px rgba(31, 216, 255, 0.55);
+  font-weight: 800;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+
+/* ---------- اللوجو ---------- */
+.shield {
+  justify-self: center;
+  width: min(100%, 460px);
+  height: auto;
+  filter: drop-shadow(0 0 30px rgba(31, 216, 255, 0.55));
+  animation: shieldIn 2s ease;
+}
+
+@keyframes shieldIn {
+  0%  { opacity: 0; width: 100px; height: auto; }
+  100% { opacity: 1; width: min(100%, 460px); height: auto; }
+}
+
+/* ---------- المربعات الأربعة (اللينكات) ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-top: 36px;
+  direction: ltr;
+}
+
+.card {
+  direction: rtl;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 20px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+/* لما الماوس يقف على المربع */
+.card:hover,
+.card:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--cyan);
+  box-shadow: 0 0 22px rgba(31, 216, 255, 0.35);
+  outline: none;
+}
+
+.card svg.ic {
+  width: 56px;
+  height: 56px;
+}
+
+.card h3 {
+  margin: 4px 0 0;
+  font-size: 1.25rem;
+}
+
+.card p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  max-width: 16em;
+}
+
+/* دايرة السهم في آخر المربع */
+.go {
+  margin-top: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cyan);
+  display: grid;
+  place-items: center;
+  color: var(--cyan);
+}
+
+
+/* ---------- جملة "مرر للأسفل" ---------- */
+.scroll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 28px;
+  color: var(--mute);
+  font-size: 0.9rem;
+}
+
+/* الخطين على جنب الجملة */
+.scroll::before,
+.scroll::after {
+  content: "";
+  height: 1px;
+  width: min(18vw, 240px);
+  background: var(--line);
+}
+
+
+/* ---------- الموبايل والشاشات الصغيرة ---------- */
+
+/* تابلت: المربعات 2 في الصف واللوجو فوق الكلام */
+@media (max-width: 900px) {
+  .top {
+    grid-template-columns: 1fr;
+  }
+
+  .shield {
+    order: -1;
+    width: 220px;
+  }
+
+  .txt {
+    justify-self: stretch;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* موبايل: كل مربع في صف لوحده */
+@media (max-width: 480px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* لو المستخدم طافي الحركات في جهازه */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+
+/* ==========================================
+   صفحة الخريطة (map.html)
+   ========================================== */
+
+/* الشريط العلوي: عنوان الصفحة + زرار الرجوع */
+.map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px clamp(16px, 4vw, 48px) 0;
+}
+
+.map-header h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  direction: rtl;
+  text-align: right;
+}
+
+/* مربع الخريطة نفسه: لازم له ارتفاع وإلا مش هيظهر */
+#map {
+  height: 72vh;
+  margin: 16px clamp(16px, 4vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 0 24px rgba(31, 216, 255, 0.2);
+}
+
+/* ملاحظة صغيرة تحت الخريطة */
+.map-note {
+  margin: 0 clamp(16px, 4vw, 48px) 24px;
+  color: var(--mute);
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+
+
+/* ==========================================
+   جدول توقعات الأمطار (map.html)
+   ========================================== */
+.rain-panel {
+  margin: 0 clamp(16px, 4vw, 48px) 40px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.rain-panel h2 {
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+}
+
+.rain-panel .rain-sub {
+  margin: 0 0 14px;
+  color: var(--mute);
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+
+/* الجدول يتحرك أفقيًا على الموبايل بدل ما يكسر الصفحة */
+.rain-scroll {
+  overflow-x: auto;
+}
+
+.rain-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+  text-align: center;
+}
+
+.rain-table th,
+.rain-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(60, 150, 255, 0.2);
+  font-size: 0.95rem;
+}
+
+.rain-table th:first-child,
+.rain-table td:first-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rain-table thead th {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+.rain-status {
+  color: var(--mute);
+}
+
+.rain-status.err {
+  color: #ff6b6b;
+}
+
+
+/* ==========================================
+   لوحة التحكم (dashboard.html)
+   ========================================== */
+.nav-btns {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.center-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: var(--mute);
+}
+
+.center-pick select {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(8, 30, 80, 0.8);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+/* الطقس الحالي */
+.wx-now {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.wx-icon {
+  font-size: 3.6rem;
+  line-height: 1;
+}
+
+.wx-temp {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+.wx-desc {
+  font-size: 1.2rem;
+}
+
+.wx-stats {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wx-stat {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(8, 30, 80, 0.5);
+  color: var(--mute);
+  font-size: 0.95rem;
+}
+
+.wx-stat b {
+  color: var(--ink);
+}
+
+/* توقعات الأيام */
+.wx-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(80px, 1fr));
+  gap: 10px;
+  overflow-x: auto;
+}
+
+.wx-day {
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(8, 30, 80, 0.45);
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.wx-day .d-name { color: var(--mute); }
+.wx-day .d-icon { font-size: 1.8rem; margin: 4px 0; }
+.wx-day .d-temp { font-weight: 700; }
+.wx-day .d-rain { color: var(--cyan); font-size: 0.85rem; }

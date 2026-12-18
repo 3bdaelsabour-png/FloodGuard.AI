@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>خريطة أسيوط | FloodGuard AI</title>
+<meta name="claude:search" content="صفحة خريطة تفاعلية لمحافظة أسيوط ضمن مشروع FloodGuard AI. تعرض حدود المحافظة على خريطة Leaflet مع إمكانية التكبير والتحريك. تصميم داكن أزرق.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- 1) تنسيق مكتبة Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<!-- 2) تنسيق موقعك (فيه الآن جزء الخريطة تحت) -->
+<link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;500;600;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="map-header">
+  <h1>خريطة محافظة أسيوط</h1>
+  <div class="nav-btns">
+    <a class="btn" href="dashboard.html">لوحة التحكم</a>
+    <a class="btn" href="index.html">الرئيسية ←</a>
+  </div>
+</header>
+
+<div id="map"></div>
+
+<p class="map-note">
+  المراكز من بيانات geoBoundaries (مستوى ADM2). «خارج الزمام» هي المنطقة الصحراوية خارج الأرض الزراعية. الحدود ما زالت تقريبية وتحتاج مراجعة قبل أي تحليل.
+</p>
+
+
+<!-- 3) كود مكتبة Leaflet -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- 4) بيانات حدود أسيوط (من ملف GeoJSON اللي حملته) -->
+<script src="assiut.js"></script>
+
+<script>
+  // رسالة تشخيص: بتظهر فوق الخريطة لو في حاجة ناقصة
+  function showProblem(text) {
+    const p = document.createElement('p');
+    p.className = 'map-note';
+    p.style.color = '#ff6b6b';
+    p.textContent = '⚠ ' + text;
+    document.getElementById('map').before(p);
+  }
+
+  if (typeof L === 'undefined') {
+    // معناها مكتبة Leaflet ما اتحملتش (النت أو الموقع محجوب)
+    showProblem('مكتبة Leaflet ما اتحملتش. تأكد من الاتصال بالإنترنت وجرب تعمل تحديث للصفحة.');
+  } else {
+    // 1) نعمل الخريطة ونحدد مكانها فورًا (أسيوط تقريبًا) قبل أي حاجة تانية
+    const map = L.map('map').setView([27.4, 31.7], 8);
+
+    // طبقتين من Esri (مجانية وبدون مفتاح)
+    const esriAttr = 'Tiles &copy; Esri | Boundaries: geoBoundaries';
+
+    // 1) خريطة تضاريس
+    const topo = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 18, attribution: esriAttr });
+
+    // 2) صور أقمار صناعية
+    const satellite = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 18, attribution: esriAttr });
+
+    topo.addTo(map);  // دي اللي تظهر في الأول
+
+    // زرار صغير فوق يمين الخريطة للتبديل بين الطبقتين
+    L.control.layers({ 'تضاريس': topo, 'أقمار صناعية': satellite }).addTo(map);
+
+    // 3) نرسم مراكز أسيوط لو الملف اتحمل
+    if (typeof assiutData === 'undefined') {
+      showProblem('ملف assiut.js ما اتلقاش. تأكد إنه في نفس مجلد map.html.');
+    } else {
+      // لون مختلف لكل مركز (الصحراء لها لون رملي)
+      let i = 0;
+      const total = assiutData.features.filter(f => !f.properties.desert).length;
+      const colors = {};
+      assiutData.features.forEach(f => {
+        colors[f.properties.name_en] = f.properties.desert
+          ? '#d9b36c'
+          : 'hsl(' + Math.round((i++) * 360 / total) + ', 70%, 55%)';
+      });
+
+      const centersLayer = L.geoJSON(assiutData, {
+        style: function (feature) {
+          const desert = feature.properties.desert;
+          return {
+            color: '#ffffff',
+            weight: desert ? 1 : 2,
+            dashArray: desert ? '6 6' : null,
+            fillColor: colors[feature.properties.name_en],
+            fillOpacity: desert ? 0.12 : 0.35
+          };
+        },
+        onEachFeature: function (feature, layer) {
+          const p = feature.properties;
+          // اسم المركز يظهر لما الماوس يقف عليه
+          layer.bindTooltip(p.name_ar, { sticky: true });
+          // وتفاصيل أكتر لما تدوس
+          layer.bindPopup('<b>' + p.name_ar + '</b>' + (p.note ? '<br><small>' + p.note + '</small>' : ''));
+          // نبرز المركز لما الماوس يقف عليه
+          layer.on('mouseover', function () { layer.setStyle({ weight: 4, fillOpacity: 0.55 }); });
+          layer.on('mouseout', function () { centersLayer.resetStyle(layer); });
+        }
+      }).addTo(map);
+
+      map.fitBounds(centersLayer.getBounds());
+    }
+  }
+</script>
+
+
+</body>
+</html>

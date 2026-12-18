@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>لوحة التحكم | FloodGuard AI</title>
+<meta name="claude:search" content="لوحة تحكم لمشروع FloodGuard AI تعرض حالة الطقس الحالية وتوقعات سبعة أيام وجدول توقعات الأمطار لمراكز محافظة أسيوط، من خدمة Open-Meteo. تصميم داكن أزرق.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;500;600;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="map-header">
+  <h1>لوحة التحكم</h1>
+  <div class="nav-btns">
+    <a class="btn" href="map.html">الخريطة</a>
+    <a class="btn" href="index.html">الرئيسية ←</a>
+  </div>
+</header>
+
+<!-- حالة الطقس لمركز واحد تختاره -->
+<section class="rain-panel" style="margin-top:16px">
+  <h2>حالة الطقس</h2>
+  <label class="center-pick">المركز:
+    <select id="center-select"></select>
+  </label>
+  <div class="wx-now" id="wx-now"></div>
+  <div class="wx-days" id="wx-days"></div>
+</section>
+
+<!-- جدول الأمطار لكل المراكز -->
+<section class="rain-panel">
+  <h2>توقعات الأمطار – الأيام السبعة القادمة</h2>
+  <p class="rain-sub">
+    كمية الأمطار المتوقعة (مم) لكل مركز، من خدمة Open-Meteo المجانية.
+    هذه <b>توقعات أمطار</b> من نموذج طقس عالمي وليست تنبؤًا بالسيول.
+    أسيوط منطقة جافة، فمن الطبيعي أن تظهر أصفار في معظم الأيام.
+  </p>
+  <p class="rain-status" id="rain-status">جارٍ تحميل التوقعات…</p>
+  <div class="rain-scroll"><table class="rain-table" id="rain-table" hidden></table></div>
+  <p class="rain-sub" style="margin-top:12px">
+    ملاحظة: «أسيوط الجديدة» مدينة جديدة وليست مركزًا إداريًا، ومكانها هنا تقريبي (دقته بضعة كيلومترات)، وهو كافٍ لتوقعات الطقس.
+  </p>
+</section>
+
+<!-- بيانات المراكز (فيها الإحداثيات) -->
+<script src="assiut.js"></script>
+
+<script>
+  // رمز حالة الجو (WMO) من Open-Meteo -> أيقونة ووصف بالعربي
+  function wxInfo(code) {
+    if (code === 0) return ['☀️', 'صافي'];
+    if (code <= 2) return ['⛅', 'غائم جزئيًا'];
+    if (code === 3) return ['☁️', 'غائم'];
+    if (code === 45 || code === 48) return ['🌫️', 'ضباب'];
+    if (code >= 51 && code <= 57) return ['🌦️', 'رذاذ'];
+    if (code >= 61 && code <= 67) return ['🌧️', 'أمطار'];
+    if (code >= 71 && code <= 77) return ['❄️', 'ثلوج'];
+    if (code >= 80 && code <= 82) return ['🌧️', 'زخات أمطار'];
+    if (code >= 95) return ['⛈️', 'عواصف رعدية'];
+    return ['🌡️', '—'];
+  }
+
+  // دالة صغيرة تعمل عنصر HTML بنص وclass
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  const status = document.getElementById('rain-status');
+  const table = document.getElementById('rain-table');
+  const select = document.getElementById('center-select');
+  const nowBox = document.getElementById('wx-now');
+  const daysBox = document.getElementById('wx-days');
+
+  function fail(msg) {
+    status.textContent = msg;
+    status.classList.add('err');
+    nowBox.textContent = msg;
+  }
+
+  if (typeof assiutData === 'undefined') {
+    fail('تعذّر تحميل بيانات المراكز (assiut.js). تأكد إنه في نفس المجلد.');
+  } else {
+    const centers = assiutData.features.map(f => f.properties).filter(p => !p.desert);
+
+    // أسيوط الجديدة: مدينة جديدة (مش مركز) فمش موجودة في ملف الحدود، فبنضيفها يدويًا.
+    // الإحداثيات تقريبية (27.1 شمالًا، 31.1 شرقًا) من ويكيبيديا.
+    centers.push({ name_ar: 'أسيوط الجديدة (مدينة)', name_en: 'New Asyut', lat: 27.10, lon: 31.10 });
+
+    // طلب واحد لكل المراكز: طقس حالي + توقعات يومية
+    const url = 'https://api.open-meteo.com/v1/forecast'
+      + '?latitude=' + centers.map(c => c.lat).join(',')
+      + '&longitude=' + centers.map(c => c.lon).join(',')
+      + '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code'
+      + '&daily=precipitation_sum,temperature_2m_max,temperature_2m_min,weather_code'
+      + '&timezone=Africa%2FCairo&forecast_days=7';
+
+    fetch(url)
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(data => {
+        const list = Array.isArray(data) ? data : [data];
+
+        // ---------- 1) الطقس لمركز واحد ----------
+        function showCenter(i) {
+          const cur = list[i].current, day = list[i].daily;
+          const info = wxInfo(cur.weather_code);
+          nowBox.replaceChildren();
+          nowBox.append(
+            el('div', info[0], 'wx-icon'),
+            el('div', Math.round(cur.temperature_2m) + '°م', 'wx-temp'),
+            el('div', info[1], 'wx-desc')
+          );
+          const stats = el('div', undefined, 'wx-stats');
+          [['الرطوبة', cur.relative_humidity_2m + '%'], ['الرياح', Math.round(cur.wind_speed_10m) + ' كم/س']]
+            .forEach(s => { const d = el('div', s[0] + ': ', 'wx-stat'); d.append(el('b', s[1])); stats.append(d); });
+          nowBox.append(stats);
+
+          daysBox.replaceChildren();
+          day.time.forEach((t, k) => {
+            const card = el('div', undefined, 'wx-day');
+            const name = new Date(t + 'T00:00:00').toLocaleDateString('ar-EG', { weekday: 'long' });
+            card.append(
+              el('div', name, 'd-name'),
+              el('div', wxInfo(day.weather_code[k])[0], 'd-icon'),
+              el('div', Math.round(day.temperature_2m_max[k]) + '° / ' + Math.round(day.temperature_2m_min[k]) + '°', 'd-temp'),
+              el('div', day.precipitation_sum[k].toFixed(1) + ' مم', 'd-rain')
+            );
+            daysBox.append(card);
+          });
+        }
+
+        centers.forEach((c, i) => {
+          const o = el('option', c.name_ar); o.value = i; select.append(o);
+        });
+        // المركز الافتراضي: قسم أول أسيوط (قلب المدينة)
+        const def = centers.findIndex(c => c.name_en === 'Kesm Awal Assuit');
+        select.value = def >= 0 ? def : 0;
+        select.addEventListener('change', () => showCenter(Number(select.value)));
+        showCenter(Number(select.value));
+
+        // ---------- 2) جدول الأمطار لكل المراكز ----------
+        const days = list[0].daily.time;
+        const head = table.createTHead().insertRow();
+        ['المركز'].concat(days.map(d => d.slice(8) + '/' + d.slice(5, 7))).concat(['الأعلى'])
+          .forEach(t => head.append(el('th', t)));
+
+        const body = table.createTBody();
+        centers.forEach((c, i) => {
+          const mm = list[i].daily.precipitation_sum;
+          const row = body.insertRow();
+          row.insertCell().textContent = c.name_ar;
+          mm.forEach(v => {
+            const td = row.insertCell();
+            td.textContent = (v === null ? '–' : v.toFixed(1));
+            if (v > 0) td.style.background = 'rgba(31,216,255,' + Math.min(0.15 + v / 20, 0.85) + ')';
+          });
+          const tdMax = row.insertCell();
+          tdMax.textContent = Math.max.apply(null, mm.filter(v => v !== null)).toFixed(1);
+          tdMax.style.fontWeight = '700';
+        });
+
+        status.textContent = 'آخر تحديث: ' + new Date().toLocaleString('ar-EG') + ' — المصدر: Open-Meteo';
+        table.hidden = false;
+      })
+      .catch(err => fail('تعذّر تحميل بيانات الطقس (' + err.message + '). تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة.'));
+  }
+</script>
+
+</body>
+</html>
